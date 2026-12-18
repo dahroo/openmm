@@ -808,6 +808,20 @@ class TestModeller(unittest.TestCase):
         xyz_diff = all([norm(o-n) > 1e-6 for o, n in zip(oriH_added, newH_added)])
         self.assertEqual(xyz_diff, True)
 
+    def test_addHydrogensPreservesFormalCharge(self):
+        """Test that addHydrogens() preserves formal charges on existing atoms."""
+        topology = Topology()
+        chain = topology.addChain()
+        zn_res = topology.addResidue('ZN', chain)
+        topology.addAtom('ZN', element.zinc, zn_res, formalCharge=2)
+        hoh_res = topology.addResidue('HOH', chain)
+        topology.addAtom('O', element.oxygen, hoh_res, formalCharge=0)
+        positions = [Vec3(0, 0, 0), Vec3(1, 0, 0)]*nanometers
+        modeller = Modeller(topology, positions)
+        modeller.addHydrogens(platform=Platform.getPlatformByName('Reference'))
+        atoms = [(a.residue.name, a.name, a.formalCharge) for a in modeller.topology.atoms()]
+        self.assertEqual(atoms, [('ZN', 'ZN', 2), ('HOH', 'O', 0), ('HOH', 'H1', None), ('HOH', 'H2', None)])
+
     def test_addHydrogensASH(self):
         """ Test of addHydrogens() in which we force ASH to be a variant using the variants parameter. """
 
